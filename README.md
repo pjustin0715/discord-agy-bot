@@ -6,6 +6,7 @@ Control your running local Antigravity IDE agent (including terminal commands, w
 
 - **Single-user authorization:** Locked to your `ALLOWED_USER_ID`; all other Discord users are ignored.
 - **Inherits your Antigravity setup:** Automatically uses all skills, rules, and plugins you already have configured in Antigravity.
+- **No extra credits or API keys:** Connects directly to your running local Antigravity session instead of a separate paid API.
 - **Streaming replies & status reactions:** Streams Antigravity planner updates back to Discord in 1900-char chunks with `⏳`, `✅`, and `❌` reactions.
 - **Swipe-reply context & rolling follow-ups:** Swipe-reply to any bot message to target that specific exchange and its URLs directly (no `@mention` needed), or rely on the configurable rolling context window.
 - **Two-way file & image attachments:** Send files/images from Discord to your PC (`discord_uploads/`) and receive generated files/screenshots back on Discord (`[ATTACH: ...]` or local Markdown image links).
