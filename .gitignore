@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+schedules.json
+schedules.json.tmp
+discord_uploads/
+.agents
