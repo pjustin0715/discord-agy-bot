@@ -127,6 +127,25 @@ async def run_bot_checks() -> None:
     fake_msg = SimpleNamespace(channel=SimpleNamespace(id=999), content="next", mentions=[])
     assert client._is_triggered(fake_msg, is_reply_to_bot=False) == (False, "")
     assert client._is_triggered(fake_msg, is_reply_to_bot=True) == (True, "next")
+
+    assert client.learn_mode is False and "Learn Mode is ON" not in prompt
+    sent_texts: list[str] = []
+
+    async def _fake_send(text: str) -> None:
+        sent_texts.append(text)
+
+    cmd_msg = SimpleNamespace(channel=SimpleNamespace(send=_fake_send))
+    assert await client._handle_command(cmd_msg, "/learn") is True
+    assert client.learn_mode is True and "Mode: Learn" in sent_texts[-1]
+    learn_prompt = client._build_prompt("do task")
+    assert "Learn Mode is ON" in learn_prompt and "TOKEN USAGE" in learn_prompt and "transcript.jsonl" in learn_prompt
+    assert "browser" in learn_prompt and "skip the audit" in learn_prompt
+
+    assert await client._handle_command(cmd_msg, "/learn") is True
+    assert client.learn_mode is False and "Mode: Normal" in sent_texts[-1]
+    assert await client._handle_command(cmd_msg, "/learn remember this specific preference") is False
+    assert client.learn_mode is False
+
     await client.agy.close()
 
 

@@ -12,6 +12,7 @@ Control your running local Antigravity IDE agent (including terminal commands, w
 - **Two-way file & image attachments:** Send files/images from Discord to your PC (`discord_uploads/`) and receive generated files/screenshots back on Discord (`[ATTACH: ...]` or local Markdown image links).
 - **Natural-language scheduler:** Schedule one-shot or recurring tasks in local time (`/schedule` or `!schedule`), persisted atomically in `schedules.json`.
 - **Per-message & persistent model switching:** Switch defaults with `!model` or override per prompt (`pro: ...`, `flash: ...`, `lite: ...`, `model=<id>: ...`).
+- **Self-improving `/learn` mode:** Toggle between **Normal** mode (zero extra overhead) and **Learn** mode, which audits `/browser` subagent `transcript.jsonl` runs for token/turn waste to create or update browser/site navigation skills—while skipping simple non-browser tasks so `/learn` stays cheap.
 - **Auto-archive & cleanup:** Automatically archives finished `discord`-tagged sessions and prunes old `recording.mp4` and upload files.
 
 ## Prerequisites
@@ -49,6 +50,7 @@ ALLOWED_USER_ID=your_numeric_discord_user_id
 # Optional
 # ALLOWED_CHANNEL_ID=
 # DEFAULT_MODEL=flash
+# LEARN_MODE=false
 # CONTEXT_TURNS=3
 # FOLLOWUP_WINDOW_SECONDS=180
 # MAX_WAIT_SECONDS=300
@@ -65,6 +67,7 @@ ALLOWED_USER_ID=your_numeric_discord_user_id
 | `ALLOWED_USER_ID` | *(required)* | Your numeric Discord User ID; all other users are ignored. |
 | `ALLOWED_CHANNEL_ID` | *(unset)* | Optional server channel ID where the bot listens without needing `@mention` (DMs always work). |
 | `DEFAULT_MODEL` | `flash` | Default model tier (`flash_lite`, `flash`, `pro`) or exact Antigravity model ID. |
+| `LEARN_MODE` | `false` | Start in Learn mode (`true`) or Normal mode (`false`); toggle anytime in Discord with `/learn`. |
 | `CONTEXT_TURNS` | `3` | Number of recent Discord exchanges kept for rolling follow-up context (`0` disables). |
 | `FOLLOWUP_WINDOW_SECONDS` | `180` | Max age in seconds for rolling context on non-reply messages (`0` = swipe-reply only, `-1` = unlimited). |
 | `MAX_WAIT_SECONDS` | `300` | Timeout in seconds per Antigravity task (minimum `30`). |
@@ -104,6 +107,7 @@ Send any prompt in a DM, `@mention` the bot in a server, post in `ALLOWED_CHANNE
 |---|---|
 | `!status` | Check Antigravity connection, active model, queue state, and settings. |
 | `!model <tier_or_id>` | Switch the default model (`flash_lite`, `flash`, `pro`, or exact model ID). |
+| `/learn` | Toggle **Learn** mode (audits browser subagent tasks to update skills for token/speed gains; skips simple non-browser tasks) vs **Normal** mode; `!learn` and `/learn <on\|off\|status>` also work. |
 | `/schedule <task + time>` | Schedule a one-shot or recurring task (also `!schedule`), e.g. `/schedule in 30m check inbox`, `/schedule play this video at 8am`, `/schedule every weekday at 9am check calendar`. |
 | `/schedule list` \| `/schedules` | List active scheduled tasks. |
 | `/schedule cancel <id\|all>` | Cancel one scheduled task by ID or `all`. |

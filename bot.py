@@ -234,6 +234,7 @@ class DiscordAntigravityBot(discord.Client):
         self.allowed_channel_id = _parse_int_env("ALLOWED_CHANNEL_ID", required=False)
 
         self.current_model = _normalize_model(os.getenv("DEFAULT_MODEL", "flash")) or "flash"
+        self.learn_mode = _parse_bool_env("LEARN_MODE", default=False)
 
         parsed_context = _parse_int_env("CONTEXT_TURNS")
         self.context_turns = max(0, 3 if parsed_context is None else parsed_context)
@@ -284,6 +285,7 @@ class DiscordAntigravityBot(discord.Client):
         print(
             f"Authorized user ID: {self.allowed_user_id} | "
             f"Model: {self.current_model} | "
+            f"Mode: {'learn' if self.learn_mode else 'normal'} | "
             f"Follow-up window: {self._followup_window_label()} | "
             f"Scheduled jobs: {scheduled_count} | "
             f"Auto-archive: {self.auto_archive} | "
@@ -520,6 +522,32 @@ class DiscordAntigravityBot(discord.Client):
             file_lines.extend(f"- {path}" for path in inbound_files)
             parts.append("\n".join(file_lines))
 
+        if self.learn_mode:
+            skills_dir = Path.home() / ".gemini" / "config" / "skills"
+            parts.append(
+                "Learn Mode is ON (browser-focused, low-overhead):\n"
+                "- **Skip rule (keep `/learn` cheap):** If no `browser` subagent ran and the task "
+                "completed cleanly without retries, errors, or multi-turn detours, skip the audit "
+                "completely (zero extra tool calls and no `🧠 Learned:` footer).\n"
+                "- **When `browser` subagent ran (or a task hit real friction/retries):**\n"
+                "  1. Finish the user's task first.\n"
+                "  2. Read the `browser` subagent's `transcript.jsonl` (`logAbsoluteUri` from "
+                "`invoke_subagent`) in a single wide read and audit for (1) TOKEN USAGE (highest "
+                "priority), (2) SPEED, and (3) EFFICIENCY: check `input_tokens`/`cache_read_tokens`/"
+                "`output_tokens`, redundant snapshots/screenshots, sliced `read_file` calls on "
+                "truncated snapshots, unbatched `select_page`+`navigate_page` or `fill`+`press_key`, "
+                "blind search/scroll loops replaceable by a direct URL, `wait_for` timeouts, and "
+                "denied tool calls.\n"
+                f"  3. Update your existing browser/navigation skill in `{skills_dir}` first (e.g. "
+                "`fast-browser-navigation/SKILL.md` if present, adding discovered direct URLs, site "
+                "playbooks, or batching rules) rather than creating duplicate skills; if none exists, "
+                f"create `{skills_dir}/fast-browser-navigation/SKILL.md` with concise YAML frontmatter "
+                "(`name`, trigger-rich `description`) and terse instructions. If the pass was already "
+                "optimal with nothing reusable learned, skip file edits.\n"
+                "  4. End your reply with a short `🧠 Learned:` note (1-2 bullets: token/turn waste "
+                "found and skill updated, or `already optimal`)."
+            )
+
         parts.append(f"User request:\n{user_prompt}")
         return "\n\n".join(parts)
 
@@ -702,6 +730,37 @@ class DiscordAntigravityBot(discord.Client):
             await self._handle_schedule_command(message, "list", reply_record=reply_record)
             return True
 
+        if raw_cmd in {"/learn", "!learn"}:
+            arg_low = arg.lower()
+            if not arg_low:
+                self.learn_mode = not self.learn_mode
+            elif arg_low in {"on", "true", "1", "enable"}:
+                self.learn_mode = True
+            elif arg_low in {"off", "false", "0", "disable"}:
+                self.learn_mode = False
+            elif arg_low == "status":
+                state = "Learn (`ON`)" if self.learn_mode else "Normal (`OFF`)"
+                await message.channel.send(f"Current mode: **{state}**. Send `/learn` alone to toggle.")
+                return True
+            elif raw_cmd == "!learn":
+                await message.channel.send("Usage: `/learn` (toggle mode) or `/learn <on|off|status>`.")
+                return True
+            else:
+                return False
+
+            if self.learn_mode:
+                await message.channel.send(
+                    "🧠 **Mode: Learn (`ON`)** — Browser subagent tasks (and tasks that hit retries/friction) "
+                    "will audit `transcript.jsonl` for token/turn waste and update browser/site skills; "
+                    "simple non-browser tasks skip the audit to stay cheap. Send `/learn` again for Normal mode."
+                )
+            else:
+                await message.channel.send(
+                    "⚡ **Mode: Normal (`OFF`)** — Post-task skill analysis disabled to save usage; "
+                    "existing learned skills stay active. Send `/learn` to re-enable."
+                )
+            return True
+
         if not raw_cmd.startswith("!"):
             return False
 
@@ -712,6 +771,7 @@ class DiscordAntigravityBot(discord.Client):
                 "**Discord → Antigravity Commands**\n"
                 "- `!status` — Check Antigravity connection, model, and queue state\n"
                 "- `!model <flash_lite|flash|pro|model_id>` — Switch default model (or prefix one message with `pro: ...` / `model=<id>: ...`)\n"
+                "- `/learn` — Toggle Learn mode (audits browser subagent tasks for token/speed gains & updates skills; skips simple tasks) vs Normal mode\n"
                 "- `/schedule <task + time>` — Schedule a task (e.g. `/schedule play this yt video at 8am`, `/schedule in 30m ...`, `/schedule every day at 8am ...`); `!schedule` also works\n"
                 "- `/schedule list` | `/schedule cancel <id|all>` — View or cancel scheduled tasks\n"
                 "- `!recent` — Show the 5 latest `discord`-tagged Antigravity sessions\n"
@@ -758,7 +818,7 @@ class DiscordAntigravityBot(discord.Client):
             scheduled_count = len(self.schedules.list_jobs())
             await message.channel.send(
                 f"**Status:** {conn_status}\n"
-                f"**Model:** `{self.current_model}`\n"
+                f"**Model:** `{self.current_model}` | **Mode:** `{'Learn (ON)' if self.learn_mode else 'Normal'}`\n"
                 f"**Task running:** `{self.task_lock.locked()}` | **Scheduled jobs:** `{scheduled_count}`\n"
                 f"**Active context turns:** `{recent_count}/{self.context_turns}` (window: `{self._followup_window_label()}`)\n"
                 f"**Auto-archive:** `{self.auto_archive}` | **Recording retention:** `{retention_label}`"
