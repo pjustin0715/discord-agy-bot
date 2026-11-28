@@ -139,7 +139,7 @@ async def run_bot_checks() -> None:
     assert client.learn_mode is True and "Mode: Learn" in sent_texts[-1]
     learn_prompt = client._build_prompt("do task")
     assert "Learn Mode is ON" in learn_prompt and "TOKEN USAGE" in learn_prompt and "transcript.jsonl" in learn_prompt
-    assert "browser" in learn_prompt and "skip the audit" in learn_prompt
+    assert "browser" in learn_prompt and "skip the audit" in learn_prompt and "references/<site>.md" in learn_prompt
 
     assert await client._handle_command(cmd_msg, "/learn") is True
     assert client.learn_mode is False and "Mode: Normal" in sent_texts[-1]

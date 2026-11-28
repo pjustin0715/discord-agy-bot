@@ -12,7 +12,7 @@ Control your running local Antigravity IDE agent (including terminal commands, w
 - **Two-way file & image attachments:** Send files/images from Discord to your PC (`discord_uploads/`) and receive generated files/screenshots back on Discord (`[ATTACH: ...]` or local Markdown image links).
 - **Natural-language scheduler:** Schedule one-shot or recurring tasks in local time (`/schedule` or `!schedule`), persisted atomically in `schedules.json`.
 - **Per-message & persistent model switching:** Switch defaults with `!model` or override per prompt (`pro: ...`, `flash: ...`, `lite: ...`, `model=<id>: ...`).
-- **Self-improving `/learn` mode:** Toggle between **Normal** mode (zero extra overhead) and **Learn** mode, which audits `/browser` subagent `transcript.jsonl` runs for token/turn waste to create or update browser/site navigation skills—while skipping simple non-browser tasks so `/learn` stays cheap.
+- **Self-improving `/learn` mode:** Toggle between **Normal** mode (zero extra overhead) and **Learn** mode, which audits `/browser` subagent `transcript.jsonl` runs for token/turn waste and maintains compact general rules + per-site `references/<site>.md` playbooks—while skipping simple non-browser tasks so `/learn` stays cheap.
 - **Auto-archive & cleanup:** Automatically archives finished `discord`-tagged sessions and prunes old `recording.mp4` and upload files.
 
 ## Prerequisites
